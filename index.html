@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ona Tili - Mashq Yechish</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Poppins', sans-serif; }
+        .gradient-bg {
+            background: linear-gradient(135deg, #0d9488 0%, #14b8a6 50%, #2dd4bf 100%);
+        }
+        .card-hover:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+        }
+        .option-btn.selected {
+            background-color: #0d9488;
+            color: white;
+            border-color: #0d9488;
+        }
+        .option-btn.correct {
+            background-color: #22c55e !important;
+            color: white !important;
+            border-color: #22c55e !important;
+        }
+        .option-btn.wrong {
+            background-color: #ef4444 !important;
+            color: white !important;
+            border-color: #ef4444 !important;
+        }
+        .progress-fill {
+            transition: width 0.5s ease;
+        }
+    </style>
+</head>
+<body class="min-h-screen gradient-bg">
+    <div id="app" class="container mx-auto px-4 py-8 max-w-4xl">
+    </div>
+
+    <script>
+        const questions = [
+            {
+                type: 'multiple',
+                question: "Quyidagi so'zlardan qaysi biri sinonim emas?",
+                options: ["katta - ulkan", "kichik - mayda", "tez - sekin", "yaxshi - zo'r"],
+                correct: 2,
+                explanation: "Tez va sekin antonimlar (qarama-qarshi ma'noli so'zlar)"
+            },
+            {
+                type: 'multiple',
+                question: "'Shirin' so'zining sinonimini toping:",
+                options: ["achchiq", "totli", "suvli", "sariq"],
+                correct: 1,
+                explanation: "Shirin va totli bir xil ma'noni bildiradi"
+            },
+            {
+                type: 'gap',
+                question: "So'zni to'ldiring: 'Usta _________'",
+                words: ["shogird", "ustoz", "o'quvchi", "bola"],
+                correct: 1,
+                explanation: "Usta va ustoz bir xil ma'noda ishlatiladi"
+            },
+            {
+                type: 'multiple',
+                question: "Quyidagi so'zlardan qaysi biri tub so'z?",
+                options: ["kitob", "keldi", "kelishgan", "ketdi"],
+                correct: 0,
+                explanation: "Tub so'z - boshqa so'zlardan yasalmaydigan asosiy so'z"
+            },
+            {
+                type: 'multiple',
+                question: "'Ertaga' so'zi qanday so'z turi?",
+                options: ["ot", "fe'l", "sifat", "ravish"],
+                correct: 3,
+                explanation: "Ertaga - zamonani bildiruvchi ravish"
+            },
+            {
+                type: 'gap',
+                question: "So'zni to'ldiring: 'Yomon ish _________'",
+                words: ["qildi", "qilmas", "qilish", "qilmoq"],
+                correct: 0,
+                explanation: "Fe'lning o'tgan zamon shakli"
+            },
+            {
+                type: 'multiple',
+                question: "So'z birikmasini toping:",
+                options: ["ko'k ko'z", "ko'k qalam", "ko'k osmon", "ko'k rang"],
+                correct: 2,
+                explanation: "Ko'k osmos - to'g'ri so'z birikmasi"
+            },
+            {
+                type: 'multiple',
+                question: "So'z tarkibini aniqlang: 'kitoblar'",
+                options: ["kitob + lar", "kitоб + лар", "kitob + siz", "kitob + li"],
+                correct: 0,
+                explanation: "kitob (tub so'z) + lar (ko'plik qo'shimchasi)"
+            },
+            {
+                type: 'gap',
+                question: "Antonimni to'ldiring: Yaxshi - _________",
+                words: ["yomon", "yaxshi", "zo'r", "o'rtacha"],
+                correct: 0,
+                explanation: "Yaxshi va yomon antonimlar"
+            },
+            {
+                type: 'multiple',
+                question: "Gapni to'g'ri yozilganini toping:",
+                options: ["Men maktabga bordim", "Men maktabga bordan", "Men maktabga bormas", "Men maktabga boriw"],
+                correct: 0,
+                explanation: "To'g'ri yozilishi: Men maktabga bordim"
+            }
+        ];
+
+        let currentQuestion = 0;
+        let score = 0;
+        let answered = false;
+
+        function renderStart() {
+            return `
+                <div class="bg-white rounded-3xl shadow-2xl p-8 text-center">
+                    <div class="text-6xl mb-6">📚</div>
+                    <h1 class="text-4xl font-bold text-teal-700 mb-4">Ona Tili Mashqlari</h1>
+                    <p class="text-gray-600 text-lg mb-8">3-4-sinf o'quvchilari uchun</p>
+                    <div class="bg-teal-50 rounded-2xl p-6 mb-8">
+                        <p class="text-teal-800 font-semibold mb-2">📋 Qoidalar:</p>
+                        <ul class="text-left text-gray-600 space-y-2">
+                            <li>✓ Har bir savolga javob bering</li>
+                            <li>✓ To'g'ri javob uchun 10 ball</li>
+                            <li>✓ Natijangizni ko'ring</li>
+                        </ul>
+                    </div>
+                    <button onclick="startQuiz()" class="bg-teal-600 hover:bg-teal-700 text-white text-xl font-semibold py-4 px-12 rounded-2xl transition-all transform hover:scale-105">
+                        Boshlash ▶
+                    </button>
+                </div>
+            `;
+        }
+
+        function renderQuestion() {
+            const q = questions[currentQuestion];
+            const progress = ((currentQuestion) / questions.length) * 100;
+            
+            let content = `
+                <div class="bg-white rounded-3xl shadow-2xl p-6 md:p-8">
+                    <div class="flex justify-between items-center mb-6">
+                        <span class="bg-teal-100 text-teal-700 px-4 py-2 rounded-full font-semibold">${currentQuestion + 1} / ${questions.length}</span>
+                        <span class="text-yellow-600 font-bold text-xl">⭐ ${score} ball</span>
+                    </div>
+                    <div class="w-full bg-gray-200 rounded-full h-3 mb-8">
+                        <div class="progress-fill bg-teal-500 h-3 rounded-full" style="width: ${progress}%"></div>
+                    </div>
+                    <h2 class="text-2xl md:text-3xl font-bold text-gray-800 mb-8">${q.question}</h2>
+            `;
+
+            if (q.type === 'multiple') {
+                content += `<div class="space-y-4">`;
+                q.options.forEach((opt, i) => {
+                    content += `
+                        <button onclick="selectAnswer(${i})" class="option-btn w-full text-left p-4 md:p-5 border-2 border-gray-200 rounded-xl text-lg font-medium transition-all hover:border-teal-400 hover:bg-teal-50">
+                            <span class="inline-block w-8 h-8 bg-teal-100 text-teal-700 rounded-full text-center leading-8 mr-3 font-bold">${String.fromCharCode(65 + i)}</span>
+                            ${opt}
+                        </button>
+                    `;
+                });
+                content += `</div>`;
+            } else if (q.type === 'gap') {
+                content += `<div class="grid grid-cols-2 md:grid-cols-4 gap-4">`;
+                q.words.forEach((word, i) => {
+                    content += `
+                        <button onclick="selectAnswer(${i})" class="option-btn p-4 border-2 border-gray-200 rounded-xl text-lg font-medium transition-all hover:border-teal-400 hover:bg-teal-50">
+                            ${word}
+                        </button>
+                    `;
+                });
+                content += `</div>`;
+            }
+
+            content += `
+                    <div id="feedback" class="mt-8 hidden"></div>
+                    <button id="nextBtn" onclick="nextQuestion()" class="mt-8 w-full bg-teal-600 hover:bg-teal-700 text-white text-xl font-semibold py-4 rounded-2xl transition-all hidden">
+                        Keyingi savol →
+                    </button>
+                </div>
+            `;
+            return content;
+        }
+
+        function renderResult() {
+            const percentage = (score / (questions.length * 10)) * 100;
+            let emoji, message, color;
+            
+            if (percentage >= 80) {
+                emoji = "🏆"; message = "Ajoyib natija!"; color = "text-green-600";
+            } else if (percentage >= 60) {
+                emoji = "👍"; message = "Yaxshi ish!"; color = "text-teal-600";
+            } else {
+                emoji = "💪"; message = "Ko'proq mashq qilish kerak!"; color = "text-orange-600";
+            }
+
+            return `
+                <div class="bg-white rounded-3xl shadow-2xl p-8 text-center">
+                    <div class="text-8xl mb-6">${emoji}</div>
+                    <h2 class="text-4xl font-bold ${color} mb-4">${message}</h2>
+                    <p class="text-gray-600 text-2xl mb-8">Siz <span class="font-bold text-teal-600">${score}</span> ball to'pladingiz</p>
+                    <div class="bg-teal-50 rounded-2xl p-6 mb-8">
+                        <p class="text-6xl font-bold text-teal-700">${percentage}%</p>
+                        <p class="text-gray-600">To'g'ri javoblar</p>
+                    </div>
+                    <button onclick="restartQuiz()" class="bg-teal-600 hover:bg-teal-700 text-white text-xl font-semibold py-4 px-12 rounded-2xl transition-all transform hover:scale-105">
+                        Qayta boshlash 🔄
+                    </button>
+                </div>
+            `;
+        }
+
+        function render() {
+            const app = document.getElementById('app');
+            if (currentQuestion >= questions.length) {
+                app.innerHTML = renderResult();
+            } else if (currentQuestion === 0 && score === 0 && !window.quizStarted) {
+                app.innerHTML = renderStart();
+            } else {
+                app.innerHTML = renderQuestion();
+            }
+        }
+
+        function startQuiz() {
+            window.quizStarted = true;
+            currentQuestion = 0;
+            score = 0;
+            render();
+        }
+
+        function selectAnswer(index) {
+            if (answered) return;
+            answered = true;
+            
+            const q = questions[currentQuestion];
+            const buttons = document.querySelectorAll('.option-btn');
+            
+            if (index === q.correct) {
+                buttons[index].classList.add('correct');
+                score += 10;
+                showFeedback(true, q.explanation);
+            } else {
+                buttons[index].classList.add('wrong');
+                buttons[q.correct].classList.add('correct');
+                showFeedback(false, q.explanation);
+            }
+
+            document.getElementById('nextBtn').classList.remove('hidden');
+            
+            const scoreEl = document.querySelector('.text-yellow-600');
+            if (scoreEl) scoreEl.textContent = `⭐ ${score} ball`;
+        }
+
+        function showFeedback(isCorrect, explanation) {
+            const feedback = document.getElementById('feedback');
+            feedback.classList.remove('hidden');
+            if (isCorrect) {
+                feedback.innerHTML = `
+                    <div class="bg-green-100 border-l-4 border-green-500 p-4 rounded-r-lg">
+                        <p class="text-green-700 font-bold text-lg">✓ To'g'ri!</p>
+                        <p class="text-gray-600">${explanation}</p>
+                    </div>
+                `;
+            } else {
+                feedback.innerHTML = `
+                    <div class="bg-red-100 border-l-4 border-red-500 p-4 rounded-r-lg">
+                        <p class="text-red-700 font-bold text-lg">✗ Noto'g'ri</p>
+                        <p class="text-gray-600">${explanation}</p>
+                    </div>
+                `;
+            }
+        }
+
+        function nextQuestion() {
+            currentQuestion++;
+            answered = false;
+            render();
+        }
+
+        function restartQuiz() {
+            window.quizStarted = false;
+            currentQuestion = 0;
+            score = 0;
+            answered = false;
+            render();
+        }
+
+        render();
+    </script>
+</body>
+</html>
